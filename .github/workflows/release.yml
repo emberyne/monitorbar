@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build and draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "MonitorBar ${{ github.ref_name }}"
+          releaseBody: "See [CHANGELOG.md](https://github.com/emberyne/monitorbar/blob/main/CHANGELOG.md) for details. Release binaries are unsigned; verify `SHA256SUMS.txt`."
+          releaseDraft: true
+          prerelease: false
+          args: --bundles nsis
+
+      - name: Attach portable executable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            "src-tauri/target/release/MonitorBar.exe#MonitorBar-${{ github.ref_name }}-portable.exe" \
+            --clobber
+
+      - name: Attach SHA-256 checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = @()
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if ($setup) { $files += $setup }
+          $files += Get-Item "src-tauri/target/release/MonitorBar.exe"
+          $lines = foreach ($f in $files) {
+            $name = if ($f.Name -eq "MonitorBar.exe") { "MonitorBar-${{ github.ref_name }}-portable.exe" } else { $f.Name }
+            "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $name"
+          }
+          $lines | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber

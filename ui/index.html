@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>MonitorBar</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-cpu" viewBox="0 0 24 24">
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2"/>
+      <rect x="10" y="10" width="4" height="4" rx="1"/>
+      <path d="M9 3.5v3M12 3.5v3M15 3.5v3M9 17.5v3M12 17.5v3M15 17.5v3M3.5 9h3M3.5 12h3M3.5 15h3M17.5 9h3M17.5 12h3M17.5 15h3"/>
+    </symbol>
+    <symbol id="i-mem" viewBox="0 0 24 24">
+      <rect x="3" y="6" width="18" height="10" rx="1.8"/>
+      <path d="M7 16v2.5M12 16v2.5M17 16v2.5M7.5 9.5v3M12 9.5v3M16.5 9.5v3"/>
+    </symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24">
+      <rect x="2.5" y="6.5" width="19" height="11" rx="2"/>
+      <circle cx="9" cy="12" r="3.2"/>
+      <path d="M9 8.8V12l2.2 1.9M16.5 9.5h2.5M16.5 12h2.5M16.5 14.5h2.5M6 17.5v2.5"/>
+    </symbol>
+    <symbol id="i-net" viewBox="0 0 24 24">
+      <path d="M8 20V8M4.5 16.5 8 20l3.5-3.5"/>
+      <path d="M16 4v12M12.5 7.5 16 4l3.5 3.5"/>
+    </symbol>
+    <symbol id="i-temp" viewBox="0 0 24 24">
+      <path d="M10 4.5a2 2 0 0 1 4 0v8.6a4.5 4.5 0 1 1-4 0z"/>
+      <circle cx="12" cy="17" r="1.6"/>
+    </symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2"/>
+      <path d="M3 10h18"/>
+      <circle cx="17" cy="14.8" r="1.1"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="i-batt" viewBox="0 0 24 24">
+      <rect x="2.5" y="7.5" width="17" height="9" rx="2"/>
+      <path d="M21.5 10.5v3M5.5 10.5v3M8.5 10.5v3M11.5 10.5v3"/>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-back" viewBox="0 0 24 24">
+      <path d="M14.5 5.5 8 12l6.5 6.5"/>
+    </symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24">
+      <path d="M3.5 17.5 9 11l4 3.5L20.5 6"/>
+      <path d="M15.5 6h5v5"/>
+    </symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24">
+      <path d="M12 3.5 21.5 20h-19z"/>
+      <path d="M12 9.5v5M12 17.2v.3"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="wrap">
+  <div id="panel" class="hidden">
+    <div class="panel-head">
+      <div class="ph-left">
+        <div class="ph-host" id="p-host">—</div>
+        <div class="ph-sub"><span id="p-os"></span> · 已运行 <span id="p-uptime">—</span></div>
+      </div>
+      <div class="ph-actions">
+        <button class="icon-btn" id="btn-trends" title="趋势"><svg class="icon"><use href="#i-trend"/></svg></button>
+        <button class="icon-btn" id="btn-procs" title="进程管理"><svg class="icon"><use href="#i-list"/></svg></button>
+        <button class="icon-btn" id="btn-settings" title="设置"><svg class="icon"><use href="#i-gear"/></svg></button>
+        <button class="icon-btn" id="btn-close" title="收起"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="alert-banner" class="alert-banner hidden"></div>
+      <div class="panel-grid">
+        <div class="card card-cpu">
+          <div class="card-title"><span>CPU <em id="p-cpu-name"></em></span><span class="ct-right" id="p-cpu-freq"></span></div>
+          <div class="big-row"><span class="big" id="p-cpu-val">--</span></div>
+          <canvas id="chart-cpu" class="chart"></canvas>
+          <div id="core-bars" class="cores"></div>
+        </div>
+        <div class="card card-mem">
+          <div class="card-title"><span>内存</span></div>
+          <div class="big-row"><span class="big" id="p-mem-val">--</span><span class="muted" id="p-mem-sub"></span></div>
+          <canvas id="chart-mem" class="chart"></canvas>
+          <div class="mini-row" id="p-swap-row"><span class="muted">虚拟内存</span><span class="mini-val" id="p-swap">--</span></div>
+        </div>
+        <div class="card card-gpu" id="card-gpu">
+          <div class="card-title"><span>GPU <em id="p-gpu-name"></em></span></div>
+          <div class="big-row"><span class="big" id="p-gpu-val">--</span><span class="muted" id="p-gpu-mem"></span></div>
+          <canvas id="chart-gpu" class="chart"></canvas>
+          <div class="mini-row"><span class="muted">温度</span><span class="mini-val" id="p-gpu-temp">--</span></div>
+        </div>
+        <div class="card card-net">
+          <div class="card-title"><span>网络</span><span class="ct-right" id="p-net-totals"></span></div>
+          <canvas id="chart-net" class="chart"></canvas>
+          <div class="net-legend">
+            <span><i class="dot" style="background:var(--c-down)"></i>↓ <b id="p-net-down">--</b></span>
+            <span><i class="dot" style="background:var(--c-up)"></i>↑ <b id="p-net-up">--</b></span>
+          </div>
+        </div>
+        <div class="card card-temp" id="card-temp">
+          <div class="card-title"><span>温度</span><span class="ct-right" id="p-temp-src"></span></div>
+          <div class="temp-rows">
+            <div class="temp-item" id="p-t-cpu-row">
+              <div class="trow"><span class="tlabel">CPU</span><span class="tval" id="p-t-cpu">--</span></div>
+              <div class="bar-track"><div class="bar-fill temp-fill" id="p-t-cpu-bar"></div></div>
+            </div>
+            <div class="temp-item" id="p-t-gpu-row">
+              <div class="trow"><span class="tlabel">GPU</span><span class="tval" id="p-t-gpu">--</span></div>
+              <div class="bar-track"><div class="bar-fill temp-fill" id="p-t-gpu-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-disk" id="card-disk">
+          <div class="card-title"><span>磁盘</span></div>
+          <div class="disk-io-row"><span>读 <b id="disk-io-r">--</b></span><span>写 <b id="disk-io-w">--</b></span></div>
+          <div id="disk-rows"></div>
+        </div>
+      </div>
+      <div class="card card-proc">
+        <div class="proc-head">
+          <div class="card-title"><span>进程占用 TOP6</span></div>
+          <div class="seg mini" id="seg-proc">
+            <button data-v="cpu" class="active">CPU</button>
+            <button data-v="mem">内存</button>
+          </div>
+        </div>
+        <div id="proc-list"></div>
+      </div>
+
+      <div class="card card-alertlog hidden" id="card-alertlog">
+        <div class="proc-head">
+          <div class="card-title"><span>最近告警 <em id="alertlog-total"></em></span></div>
+          <button class="chip" id="btn-alertlog-clear">清空</button>
+        </div>
+        <div id="alertlog-list"></div>
+      </div>
+
+      <div id="trends" class="hidden">
+        <div class="trend-head">
+          <div class="seg mini" id="seg-trend">
+            <button data-v="60000" class="active">1 分钟</button>
+            <button data-v="600000">10 分钟</button>
+            <button data-v="3600000">1 小时</button>
+            <button data-v="86400000">24 小时</button>
+          </div>
+          <span class="trend-note" id="trend-note">峰值取窗口内最高值</span>
+        </div>
+        <div class="trend-list">
+          <div class="trend-item">
+            <div class="trend-meta"><span class="trend-name">CPU</span><b id="tr-cpu-now">--</b><em id="tr-cpu-peak"></em></div>
+            <canvas id="chart-tr-cpu" class="trend-chart"></canvas>
+          </div>
+          <div class="trend-item">
+            <div class="trend-meta"><span class="trend-name">内存</span><b id="tr-mem-now">--</b><em id="tr-mem-peak"></em></div>
+            <canvas id="chart-tr-mem" class="trend-chart"></canvas>
+          </div>
+          <div class="trend-item">
+            <div class="trend-meta"><span class="trend-name">GPU</span><b id="tr-gpu-now">--</b><em id="tr-gpu-peak"></em></div>
+            <canvas id="chart-tr-gpu" class="trend-chart"></canvas>
+          </div>
+          <div class="trend-item">
+            <div class="trend-meta">
+              <span class="trend-name">温度</span>
+              <span class="legend"><i class="dot" style="background:var(--c-cpu)"></i>CPU<i class="dot" style="background:var(--c-gpu);margin-left:8px"></i>GPU</span>
+              <b id="tr-temp-now">--</b><em id="tr-temp-peak"></em>
+            </div>
+            <canvas id="chart-tr-temp" class="trend-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div id="settings" class="hidden">
+        <div class="set-title">
+          <button class="icon-btn" id="btn-back" title="返回"><svg class="icon"><use href="#i-back"/></svg></button>
+          <b>设置</b>
+        </div>
+        <div class="set-group">
+          <div class="set-label">显示模式</div>
+          <div class="seg" id="seg-mode">
+            <button data-v="taskbar">任务栏停靠</button><button data-v="bottom">底部贴条</button><button data-v="side">侧边抽屉</button>
+          </div>
+        </div>
+        <div class="set-group" id="grp-sidedir">
+          <div class="set-label">抽屉方向 / 屏幕</div>
+          <div class="seg" id="seg-sidedir">
+            <button data-v="left">左侧</button><button data-v="right">右侧</button>
+          </div>
+          <div class="seg" id="seg-sidemon" style="margin-top:6px">
+            <button data-v="0">主屏</button><button data-v="1">副屏</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">显示模块</div>
+          <div class="chips">
+            <button class="chip" id="mod-Cpu">CPU</button>
+            <button class="chip" id="mod-Mem">内存</button>
+            <button class="chip" id="mod-Gpu">GPU</button>
+            <button class="chip" id="mod-Net">网络</button>
+            <button class="chip" id="mod-Temp">温度</button>
+            <button class="chip" id="mod-Disk">磁盘</button>
+            <button class="chip" id="mod-Clock">时间</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">胶囊显示项</div>
+          <div class="chips">
+            <button class="chip cap-chip" data-m="cpu">CPU</button>
+            <button class="chip cap-chip" data-m="mem">内存</button>
+            <button class="chip cap-chip" data-m="gpu">GPU</button>
+            <button class="chip cap-chip" data-m="net">网络</button>
+            <button class="chip cap-chip" data-m="temp">CPU 温度</button>
+            <button class="chip cap-chip" data-m="gtemp">GPU 温度</button>
+            <button class="chip cap-chip" data-m="disk">磁盘</button>
+            <button class="chip cap-chip" data-m="diskio">磁盘 IO</button>
+            <button class="chip cap-chip" data-m="clock">时间</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">CPU 温度来源</div>
+          <div class="src-row">
+            <span class="src-val" id="temp-src">--</span>
+            <button class="chip" id="btn-lhm">获取精确温度</button>
+          </div>
+          <div class="hint">ACPI 热区为近似值。运行 LibreHardwareMonitor 并开启 Web 服务器（端口 8085）后，会自动切换为 CPU 封装精确温度，无需其它配置。</div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">网络统计接口</div>
+          <select id="sel-iface" class="sel"><option value="">自动（排除虚拟网卡）</option></select>
+        </div>
+        <div class="set-group">
+          <div class="set-label">刷新间隔</div>
+          <div class="seg" id="seg-interval">
+            <button data-v="1000">1 秒</button><button data-v="2000">2 秒</button><button data-v="3000">3 秒</button>
+          </div>
+        </div>
+        <div class="set-group" id="grp-align">
+          <div class="set-label">贴靠位置</div>
+          <div class="seg" id="seg-align">
+            <button data-v="left">靠左</button><button data-v="center">居中</button><button data-v="right">靠右</button>
+          </div>
+          <div class="hint">任务栏停靠模式下可直接左右拖动胶囊；拖动后点上方按钮恢复贴靠。</div>
+        </div>
+        <div class="set-group" id="grp-taskmon">
+          <div class="set-label">任务栏屏幕</div>
+          <div class="seg" id="seg-taskmon">
+            <button data-v="0">主屏</button><button data-v="1">副屏</button>
+          </div>
+        </div>
+        <div class="set-group" id="grp-glassbar">
+          <div class="row-between">
+            <div class="set-label">适配透明任务栏</div>
+            <label class="sw"><input type="checkbox" id="sw-glassbar"><i></i></label>
+          </div>
+          <div class="hint">配合 TranslucentTB 等透明任务栏：胶囊四角全圆角，底部不再贴平。</div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">语言</div>
+          <div class="seg" id="seg-lang">
+            <button data-v="auto">跟随系统</button><button data-v="zh">中文</button><button data-v="en">English</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">外观</div>
+          <div class="seg" id="seg-theme">
+            <button data-v="auto">跟随系统</button><button data-v="dark">深色</button><button data-v="light">浅色</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">配色</div>
+          <div class="seg" id="seg-accent">
+            <button data-v="classic">经典</button><button data-v="midnight">午夜</button><button data-v="aurora">极光</button><button data-v="violet">暮紫</button><button data-v="sunset">暖阳</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="row-between">
+            <div class="set-label">自定义强调色</div>
+            <label class="sw"><input type="checkbox" id="sw-caccent"><i></i></label>
+          </div>
+          <div class="src-row mt6">
+            <span class="src-val">覆盖 CPU / 内存 / GPU 与图表颜色</span>
+            <input type="color" id="inp-accent" value="#0A84FF" title="选择强调色">
+          </div>
+        </div>
+        <div class="set-group">
+          <div class="set-label row-between">窗口不透明度 <span class="seg-val" id="alpha-val">100%</span></div>
+          <input type="range" id="rng-alpha" min="60" max="100" step="1" value="100">
+        </div>
+        <div class="set-group">
+          <div class="row-between" style="margin-bottom:8px">
+            <div class="set-label">阈值告警 <span class="seg-val">（超出时弹出提醒）</span></div>
+            <label class="sw"><input type="checkbox" id="sw-alerts"><i></i></label>
+          </div>
+          <div class="alert-grid">
+            <label class="alert-row"><span>CPU</span><span class="num-wrap"><input class="num" id="al-cpu" type="number" min="1" max="100" step="1"><em>%</em></span></label>
+            <label class="alert-row"><span>内存</span><span class="num-wrap"><input class="num" id="al-mem" type="number" min="1" max="100" step="1"><em>%</em></span></label>
+            <label class="alert-row"><span>CPU 温度</span><span class="num-wrap"><input class="num" id="al-temp" type="number" min="30" max="110" step="1"><em>°C</em></span></label>
+            <label class="alert-row"><span>GPU 温度</span><span class="num-wrap"><input class="num" id="al-gtemp" type="number" min="30" max="110" step="1"><em>°C</em></span></label>
+            <label class="alert-row"><span>磁盘余量低于</span><span class="num-wrap"><input class="num" id="al-disk" type="number" min="1" max="50" step="1"><em>%</em></span></label>
+          </div>
+          <div class="hint">持续超过阈值时提醒，同一项 10 分钟内不重复；回落到阈值以下后重新布防。静音只关闭弹窗，历史照常记录。</div>
+          <div class="row-between mt6">
+            <div class="set-label">全屏时静音告警</div>
+            <label class="sw"><input type="checkbox" id="sw-quietfs"><i></i></label>
+          </div>
+          <div class="src-row mt6">
+            <button class="chip" id="btn-mute">静音 1 小时</button>
+            <span class="src-val" id="mute-status">未静音</span>
+          </div>
+        </div>
+        <div class="set-group row-between"><div class="set-label">点击穿透 <span class="seg-val">（托盘可解锁）</span></div><label class="sw"><input type="checkbox" id="sw-ct"><i></i></label></div>
+        <div class="set-group row-between"><div class="set-label">全屏时自动隐藏</div><label class="sw"><input type="checkbox" id="sw-fs"><i></i></label></div>
+        <div class="set-group row-between"><div class="set-label">开机自启</div><label class="sw"><input type="checkbox" id="sw-auto"><i></i></label></div>
+        <div class="set-group">
+          <div class="set-label">快捷键</div>
+          <div class="src-row"><span class="src-val">展开 / 收起面板</span><span class="seg-val">Ctrl + Alt + B</span></div>
+          <div class="src-row mt6"><span class="src-val">打开进程管理</span><span class="seg-val">Ctrl + Alt + P</span></div>
+        </div>
+        <div class="set-group">
+          <div class="set-label">版本与更新</div>
+          <div class="src-row">
+            <span class="src-val" id="app-ver">v--</span>
+            <span class="upd-actions">
+              <button class="chip hidden" id="btn-download">前往下载</button>
+              <button class="chip" id="btn-update">检查更新</button>
+            </span>
+          </div>
+          <div class="hint" id="update-msg">配置更新清单地址后可自动比较版本。</div>
+          <input id="inp-update-url" class="sel" placeholder="更新清单 URL（可选，latest.json）" spellcheck="false">
+        </div>
+        <div class="set-group"><button class="btn-ghost" id="btn-reset">重置位置（恢复底部贴靠）</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bar">
+    <div class="sec sec-spark" id="sec-cpu">
+      <div class="row1"><svg class="icon"><use href="#i-cpu"/></svg><span class="label">CPU</span><span class="value" id="cpu-v">--</span></div>
+      <canvas class="spark" id="cpu-spark"></canvas>
+    </div>
+    <div class="sec sec-spark" id="sec-mem">
+      <div class="row1"><svg class="icon"><use href="#i-mem"/></svg><span class="label">内存</span><span class="value" id="mem-v">--</span></div>
+      <canvas class="spark" id="mem-spark"></canvas>
+    </div>
+    <div class="sec sec-spark sec-extended" id="sec-gpu">
+      <div class="row1"><svg class="icon"><use href="#i-gpu"/></svg><span class="label">GPU</span><span class="value" id="gpu-v">--</span></div>
+      <canvas class="spark" id="gpu-spark"></canvas>
+    </div>
+    <div class="sec sec-extended" id="sec-net">
+      <div class="row1"><svg class="icon"><use href="#i-net"/></svg><span class="label">网络</span></div>
+      <div class="v2 down" id="net-down">--</div>
+      <div class="v2 up" id="net-up">--</div>
+    </div>
+    <div class="sec sec-extended" id="sec-temp">
+      <div class="row1"><svg class="icon"><use href="#i-temp"/></svg><span class="label">温度</span><span class="value" id="temp-v">--</span></div>
+      <div class="v2" id="temp-sub">--</div>
+    </div>
+    <div class="sec" id="sec-gtemp">
+      <div class="row1"><svg class="icon"><use href="#i-temp"/></svg><span class="label">GPU温</span><span class="value" id="gtemp-v">--</span></div>
+    </div>
+    <div class="sec sec-extended" id="sec-disk">
+      <div class="row1"><svg class="icon"><use href="#i-disk"/></svg><span class="label">磁盘</span><span class="value" id="disk-v">--</span></div>
+      <div class="v2" id="disk-sub">--</div>
+    </div>
+    <div class="sec" id="sec-diskio">
+      <div class="row1"><svg class="icon"><use href="#i-disk"/></svg><span class="label">磁盘 I/O</span><span class="value" id="diskio-v">--</span></div>
+    </div>
+    <div class="sec sec-extended" id="sec-batt">
+      <div class="row1"><svg class="icon"><use href="#i-batt"/></svg><span class="label">电池</span><span class="value" id="batt-v">--</span></div>
+      <div class="v2" id="batt-sub">--</div>
+    </div>
+    <div class="sec sec-extended" id="sec-clock">
+      <div class="row1"><svg class="icon"><use href="#i-clock"/></svg><span class="label" id="clock-d">--</span></div>
+      <div class="value clock-v" id="clock-v">--:--</div>
+    </div>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script src="theme.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+/* Floating threshold alert: a quiet data card attached above the pill.
+   No accent bars, no filled icon tile — severity lives in the icon and the
+   reading, the shape and hairline do the rest. */
+
+html, body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+body.alert-window {
+  display: flex;
+  padding: 5px 5px 7px; /* bottom leaves room for the caret */
+  cursor: default;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.alert-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(var(--panel-top-rgb)), rgb(var(--panel-bottom-rgb)));
+  border: 1px solid var(--card-border);
+  animation: alert-in 0.16s ease-out;
+}
+@keyframes alert-in { from { transform: translateY(6px); } }
+
+.alert-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.alert-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--c-up);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.alert-card[data-level='crit'] .alert-icon { color: var(--c-crit); }
+
+.alert-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alert-close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: -2px -4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--text-faint);
+  font-size: 13px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.alert-close:hover { background: var(--hover); color: var(--text); }
+
+.alert-body-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.alert-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* current reading, right-aligned: 95% 当前 */
+.alert-reading {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.alert-reading b {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-up);
+}
+.alert-card[data-level='crit'] .alert-reading b { color: var(--c-crit); }
+.alert-reading span {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+/* caret pointing at the pill */
+.alert-caret {
+  position: absolute;
+  bottom: -7px;
+  right: 26px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid rgb(var(--panel-bottom-rgb));
+}

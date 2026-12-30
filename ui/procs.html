@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>进程管理 - MonitorBar</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="procs.css">
+</head>
+<body class="procs-window">
+<div id="pw">
+  <div class="pw-titlebar" data-tauri-drag-region>
+    <span class="pw-title" data-tauri-drag-region>进程管理</span>
+    <span class="pw-count" id="pw-count" data-tauri-drag-region></span>
+    <div class="pw-actions">
+      <button class="icon-btn" id="pw-pause" title="暂停刷新（便于观察）">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M9 5v14M15 5v14"/></svg>
+      </button>
+      <button class="icon-btn" id="pw-refresh" title="刷新">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M20 11a8 8 0 1 0-2.34 5.66M20 5v6h-6"/></svg>
+      </button>
+      <button class="icon-btn" id="pw-close" title="关闭 (Esc)">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="pw-toolbar">
+    <input id="pw-search" placeholder="搜索进程名或 PID…" spellcheck="false">
+    <div class="pw-sort" id="pw-sort">
+      <button data-v="cpu" class="active">CPU</button>
+      <button data-v="mem">内存</button>
+      <button data-v="disk">磁盘</button>
+      <button data-v="name">名称</button>
+    </div>
+  </div>
+
+  <div class="pw-list-head">
+    <span class="pname">进程</span>
+    <span class="ppid">PID</span>
+    <span class="pcpu" title="单核百分比，多线程进程可超过 100%">CPU</span>
+    <span class="pmem">内存</span>
+    <span class="pdisk" title="进程磁盘读写速率（累计值差分）">磁盘</span>
+    <span class="pgpu">GPU</span>
+    <span class="pact"></span>
+  </div>
+  <div id="pw-list" class="pw-list"></div>
+
+  <div id="pw-detail" class="pw-detail hidden">
+    <div class="pd-head">
+      <div class="pd-id">
+        <span class="pd-name" id="pd-name"></span>
+        <span class="pd-pid" id="pd-pid"></span>
+      </div>
+      <div class="pd-actions">
+        <button class="pd-btn" id="pd-copy">复制路径</button>
+        <button class="pd-btn danger" id="pd-kill">结束进程</button>
+        <button class="pd-btn danger" id="pd-tree">结束进程树</button>
+        <button class="pd-close" id="pd-close" title="关闭详情">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="pd-meta">
+      <div><em>发布者</em><span id="pd-pub">—</span></div>
+      <div><em>启动时间</em><span id="pd-start">—</span></div>
+      <div><em>运行时长</em><span id="pd-up">—</span></div>
+      <div><em>磁盘读写</em><span id="pd-io">—</span></div>
+      <div><em>GPU</em><span id="pd-gpu">—</span></div>
+      <div><em>优先级</em><span><select id="pd-prio" disabled>
+        <option value="" disabled>—</option>
+        <option value="idle">空闲</option>
+        <option value="below">低于正常</option>
+        <option value="normal">正常</option>
+        <option value="above">高于正常</option>
+        <option value="high">高</option>
+        <option value="realtime" disabled>实时</option>
+      </select></span></div>
+    </div>
+    <div class="pd-path-row"><span class="pd-path" id="pd-path"></span></div>
+  </div>
+
+  <div id="pw-toast" class="pv-toast hidden"></div>
+</div>
+<script src="i18n.js"></script>
+<script src="theme.js"></script>
+<script src="procs.js"></script>
+</body>
+</html>

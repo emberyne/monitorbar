@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>MonitorBar 提醒</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="alert.css">
+</head>
+<body class="alert-window">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-warn" viewBox="0 0 24 24">
+    <path d="M12 3.5 21.5 20h-19z"/>
+    <path d="M12 9.5v5M12 17.2v.3"/>
+  </symbol>
+</svg>
+<div id="alert" class="alert-card" data-level="warn">
+  <div class="alert-head">
+    <svg class="alert-icon"><use href="#i-warn"/></svg>
+    <div class="alert-title" id="al-title">提醒</div>
+    <button class="alert-close" id="al-close" title="关闭">×</button>
+  </div>
+  <div class="alert-body-row">
+    <div class="alert-text" id="al-body"></div>
+    <div class="alert-reading" id="al-reading">
+      <b id="al-value">--</b><span id="al-note"></span>
+    </div>
+  </div>
+  <div class="alert-caret"></div>
+</div>
+<script src="i18n.js"></script>
+<script src="alert.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+MonitorBar — Portable Package
+=============================
+
+Requirements
+  1. Windows 10 or 11 (64-bit)
+  2. Microsoft Edge WebView2 Runtime — included with Windows 11; on Windows 10
+     install it from https://developer.microsoft.com/microsoft-edge/webview2/
+
+Option 1 (recommended): Installer
+  Run MonitorBar_<version>_x64-setup.exe (e.g. MonitorBar_1.7.0_x64-setup.exe)
+  and follow the wizard:
+  - Per-user install; no administrator rights required
+  - Creates Start Menu and desktop shortcuts
+  - Adds an entry in Windows Settings → Apps for uninstalling
+  - Upgrades close the old version automatically
+  To uninstall: Windows Settings → Apps → Installed apps → MonitorBar → Uninstall.
+  Settings and history are kept in %APPDATA%\io.github.emberyne.monitorbar\
+
+Option 2: Portable (this archive)
+  Double-click MonitorBar.exe to run; no installation is required.
+  Keep it in a stable folder (e.g. D:\Tools\MonitorBar\) if you enable autostart.
+  You can also run install.cmd to install to %LOCALAPPDATA%\Programs\MonitorBar
+  (per-user; creates shortcuts and an uninstall entry). Run uninstall.cmd to remove
+  shortcuts, the autostart entry and the uninstall entry. Settings and history are
+  kept in %APPDATA%\io.github.emberyne.monitorbar\
+
+Quick start
+  - Click the pill/strip to open the panel; click elsewhere to close it.
+  - Drag the taskbar pill horizontally to move it; Settings → align buttons snap
+    it back to left/center/right.
+  - Right-click the pill or tray icon for display modes, settings and autostart.
+  - Ctrl+Alt+B toggles the panel; Ctrl+Alt+P opens the Process Manager.
+  - Display modes: Settings → Display mode (Taskbar dock / Bottom strip / Side drawer).
+
+Optional update check
+  Host a latest.json at any public HTTP(S) URL, for example:
+    { "version": "1.7.0", "url": "https://github.com/<owner>/MonitorBar/releases", "notes": "Release notes" }
+  Then enter that URL in Settings → Version & updates. MonitorBar only compares
+  versions and shows the link; it never downloads or executes an update.
+
+Settings, history and logs
+  %APPDATA%\io.github.emberyne.monitorbar\
+    config.json     settings
+    history.json    24-hour history (one sample per minute)
+    monitorbar.log  diagnostic log
+
+Translations
+  The portable install notes in Chinese are in 安装说明.txt.
+
+License
+  MIT OR Apache-2.0, at your option. See LICENSE-MIT and LICENSE-APACHE.
+  MonitorBar has no telemetry and no analytics.
