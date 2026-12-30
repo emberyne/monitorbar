@@ -49,9 +49,8 @@ the pill, panel, process manager and alert bubble.
   by `t()`. Also add the language to `Settings.language` validation and the
   tray labels in `lib.rs`.
 - **New platform**: the sampling and history layers are mostly portable; the
-  window integration is Windows-specific. A macOS port would need a menu-bar
-  shell (NSStatusItem) instead of taskbar anchoring; Linux has no uniform
-  taskbar and Wayland restricts window positioning.
+  window integration is Windows-specific and would need a separate placement
+  backend.
 
 ## Stability / accuracy notes
 

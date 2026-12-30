@@ -141,24 +141,6 @@ WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223 ./target/debu
 node tools/verify-accuracy.mjs 9223
 ```
 
-## macOS 移植可行性
-
-架构上可行度较高（初估 70% 代码可复用），同一代码库加平台层即可：
-
-| 层 | Windows 现状 | macOS 对应方案 |
-|----|-------------|----------------|
-| UI（HTML/CSS/JS） | ✅ | 直接复用 |
-| 采集（CPU/内存/网络/磁盘/电池） | sysinfo | sysinfo 原生跨平台，直接复用 |
-| 菜单栏常驻 | TOPMOST 覆盖任务栏 | NSStatusItem 自定义视图显示数值（官方支持，比 Windows 更稳） |
-| 温度 | WMI 热区 / LHM | AppleSMC（IOKit，iStat/stats 同款，普通权限可读） |
-| GPU | NVML | IOKit IOAccelerator / Apple Silicon 用 IOReport（stats 的实现） |
-| 弹出面板 | 置顶窗口 | NSPanel（nonactivating），点开不抢焦点 |
-| 开机自启 | 计划任务/注册表 | LaunchAgent plist |
-
-注意：macOS 版必须在 macOS + Xcode 上构建（无法在 Windows 交叉编译），约需新增
-800–1200 行平台层代码（objc2 绑定 + `#[cfg(target_os = "macos")]` 模块拆分，
-现有 `monitor/ui` 层基本不动）。工作区当前环境无 Mac，无法真机验证。
-
 ## 许可证
 
 本项目采用 **MIT OR Apache-2.0** 双许可，任选其一：
