@@ -2,20 +2,17 @@
 
 [![CI](https://github.com/emberyne/monitorbar/actions/workflows/ci.yml/badge.svg)](https://github.com/emberyne/monitorbar/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
-[![GitHub release](https://img.shields.io/github/v/release/monitorbar/MonitorBar?display_name=tag)](https://github.com/emberyne/monitorbar/releases)
+[![GitHub release](https://img.shields.io/github/v/release/emberyne/monitorbar?display_name=tag)](https://github.com/emberyne/monitorbar/releases)
 
-A lightweight, modern system monitor that docks to the Windows taskbar.
-
-MonitorBar lives on the top edge of the taskbar as a compact pill, as a bottom
-AppBar strip, or as a side drawer. It shows CPU, memory, GPU, network,
-temperature, disk capacity and disk I/O, and opens a detail panel with live
-charts, 24-hour history, threshold alerts and a process manager.
+**Your system, at a glance.** A lightweight Windows 10/11 taskbar system monitor
+— CPU, memory, GPU, network, temperature, disk and processes, with 24-hour
+history, alerts and a process manager.
 
 Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Install](#install) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Contributing](#contributing)
 
-![MonitorBar panel](docs/assets/panel-en.png)
+![MonitorBar](docs/assets/banner-en.png)
 
 ## Highlights
 
@@ -23,8 +20,6 @@ Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
   - Taskbar pill: flush on the taskbar top edge, multi-monitor aware, draggable.
   - Bottom strip: registers as a Windows AppBar, maximized windows never cover it.
   - Side drawer: 12 px edge grip, expands on hover, same-width detail view.
-
-  ![Taskbar pill](docs/assets/taskbar-pill-en.png)
 - **Metrics**
   - CPU usage, per-core load, frequency; memory + swap; GPU usage/memory/temp (NVML).
   - Network up/down + session totals; CPU temperature (LHM → ACPI → hidden) and GPU temperature.
@@ -47,6 +42,16 @@ Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
   position; `Ctrl+Alt+B` toggles the panel.
 - **Portable settings**: config, 24-hour history and logs live in
   `%APPDATA%\io.github.emberyne.monitorbar`; single-instance protection.
+
+## Screenshots
+
+![One monitor, three placements](docs/assets/modes-en.png)
+
+<p align="center">
+  <img src="docs/assets/panel-en.png" width="720" alt="MonitorBar dashboard with CPU, memory, GPU, network, temperature, disk, top processes and the bottom strip">
+</p>
+
+<sub>Screenshots use illustrative sample data.</sub>
 
 ## Install
 

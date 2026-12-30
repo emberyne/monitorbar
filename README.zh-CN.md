@@ -6,13 +6,12 @@
 [Releases](https://github.com/emberyne/monitorbar/releases) ·
 [MIT OR Apache-2.0](LICENSE-MIT)
 
-一款停靠在 Windows 任务栏上沿的轻量系统监控工具（Rust + Tauri v2 + WebView2），参考
+**系统状态，一眼掌握。** 一款停靠在 Windows 10 / 11 任务栏上沿的轻量系统监控工具
+（Rust + Tauri v2 + WebView2），参考
 [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) 的交互与
 iStat/stats 的视觉风格：玻璃质感、迷你曲线、等宽数字。
 
-![MonitorBar 面板](docs/assets/panel-zh.png)
-
-![任务栏胶囊](docs/assets/taskbar-pill-zh.png)
+![MonitorBar](docs/assets/banner-zh.png)
 
 ## 功能
 
@@ -56,6 +55,16 @@ iStat/stats 的视觉风格：玻璃质感、迷你曲线、等宽数字。
 - 模块可逐个开关；刷新间隔 1/2/3 秒
 - 设置与历史持久化到 `%APPDATA%\io.github.emberyne.monitorbar`：`config.json`、`history.json`（24 小时，每分钟一点）、`monitorbar.log`
 - 单实例保护：重复启动自动唤起已有窗口
+
+## 截图
+
+![三种形态](docs/assets/modes-zh.png)
+
+<p align="center">
+  <img src="docs/assets/panel-zh.png" width="720" alt="MonitorBar 面板：CPU、内存、GPU、网络、温度、磁盘、进程占用与底部状态条">
+</p>
+
+<sub>截图使用示例数据。</sub>
 
 ## 性能（release 实测）
 
