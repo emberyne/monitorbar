@@ -12,7 +12,7 @@ Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
 
 [简体中文](README.zh-CN.md) · [Install](#install) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Contributing](#contributing)
 
-![MonitorBar — taskbar dock, bottom dashboard and side drawer](docs/assets/showcase-en.png)
+![MonitorBar — taskbar dock, bottom dashboard, process manager and side drawer](docs/assets/showcase-en.png)
 
 ## Highlights
 

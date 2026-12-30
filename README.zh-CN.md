@@ -11,7 +11,7 @@
 [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) 的交互与
 iStat/stats 的视觉风格：玻璃质感、迷你曲线、等宽数字。
 
-![MonitorBar 三种形态：任务栏停靠、底部仪表盘与侧边抽屉](docs/assets/showcase-zh.png)
+![MonitorBar：任务栏停靠、底部仪表盘、进程管理与侧边抽屉](docs/assets/showcase-zh.png)
 
 ## 功能
 
