@@ -307,7 +307,7 @@ pub fn set_window_alpha(win: &WebviewWindow, alpha: f64) {
     let a = (alpha.clamp(0.6, 1.0) * 255.0).round() as u8;
     unsafe {
         let ex = GetWindowLongPtrW(h.0, GWL_EXSTYLE);
-        if a >= 255 {
+        if a == 255 {
             // fully opaque: keep the style, just restore full alpha
             if (ex as u32) & WS_EX_LAYERED != 0 {
                 SetLayeredWindowAttributes(h.0, 0, 255, LWA_ALPHA);

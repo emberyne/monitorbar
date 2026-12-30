@@ -195,7 +195,7 @@ pub fn spawn(app: tauri::AppHandle) {
                     last_hover = Some(Instant::now());
                     extended = true;
                 } else if extended
-                    && last_hover.map_or(true, |t| t.elapsed() > Duration::from_millis(600))
+                    && last_hover.is_none_or(|t| t.elapsed() > Duration::from_millis(600))
                 {
                     extended = false;
                 }

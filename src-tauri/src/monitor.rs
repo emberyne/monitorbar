@@ -429,7 +429,7 @@ fn tick_once(col: &mut Collector, app: &tauri::AppHandle, shared: &Shared) {
             let _ = app.emit("metrics", &metrics);
         }
         col.tooltip_n += 1;
-        if col.tooltip_n % 5 == 0 {
+        if col.tooltip_n.is_multiple_of(5) {
             if let Some(tray) = app.tray_by_id("tray") {
                 let _ = tray.set_tooltip(Some(format!(
                     "MonitorBar  CPU {:.0}%  内存 {:.0}%",
@@ -522,7 +522,7 @@ pub fn spawn_temp(shared: Arc<Shared>) {
             let mut source = String::new();
 
             // 1) LibreHardwareMonitor web server, if the user happens to run it
-            if lhm_dead_until.map_or(true, |t| Instant::now() >= t) {
+            if lhm_dead_until.is_none_or(|t| Instant::now() >= t) {
                 match lhm_cpu_temp() {
                     Some(v) => {
                         cpu = Some(v);
@@ -680,7 +680,7 @@ fn walk_temp(node: &serde_json::Value, best: &mut Option<(u8, f32)>) {
                 } else {
                     0
                 };
-            if prio > 0 && best.map_or(true, |(p, _)| prio >= p) {
+            if prio > 0 && best.is_none_or(|(p, _)| prio >= p) {
                 *best = Some((prio, val as f32));
             }
         }
@@ -909,7 +909,7 @@ pub fn collect_processes(procs: &Arc<Mutex<System>>) -> Procs {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let by_cpu: Vec<Proc> = list.iter().take(6).cloned().collect();
-    list.sort_by(|a, b| b.mem.cmp(&a.mem));
+    list.sort_by_key(|p| std::cmp::Reverse(p.mem));
     let by_mem: Vec<Proc> = list.iter().take(6).cloned().collect();
     Procs { by_cpu, by_mem }
 }

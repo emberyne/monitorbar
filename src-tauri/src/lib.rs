@@ -431,7 +431,6 @@ fn apply_and_save(app: &tauri::AppHandle, s: Settings) {
     if s.click_through {
         st.panel_open.store(false, Ordering::Relaxed);
     }
-    drop(st);
     if let Some(win) = app.get_webview_window(WINDOW_LABEL) {
         let _ = win.set_ignore_cursor_events(s.click_through);
         winutil::set_window_alpha(&win, s.win_alpha);
@@ -481,7 +480,6 @@ fn toggle_visible(app: &tauri::AppHandle) {
     let visible = win.is_visible().unwrap_or(false);
     let st = app.state::<AppState>();
     st.user_hidden.store(visible, Ordering::Relaxed);
-    drop(st);
     if visible {
         let _ = win.hide();
     } else {
@@ -500,7 +498,6 @@ pub fn apply_saved_alpha(app: &tauri::AppHandle) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .win_alpha;
-    drop(st);
     if let Some(win) = app.get_webview_window(WINDOW_LABEL) {
         winutil::set_window_alpha(&win, alpha);
     }
@@ -516,7 +513,6 @@ fn reset_position(app: &tauri::AppHandle) {
     s.pos = None;
     s.bar_x = None;
     s.align = "center".to_string();
-    drop(st);
     apply_and_save(app, s);
 }
 
@@ -753,7 +749,6 @@ fn handle_menu(app: &tauri::AppHandle, id: &str) {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
-            drop(st);
             match id {
                 "m_click_through" => s.click_through = !s.click_through,
                 _ => s.hide_fullscreen = !s.hide_fullscreen,
@@ -784,7 +779,6 @@ fn handle_menu(app: &tauri::AppHandle, id: &str) {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
-            drop(st);
             s.mode = Some(m.to_string());
             s.docked = m == "bottom";
             if m != "bottom" {
@@ -970,7 +964,6 @@ fn end_bar_drag(app: tauri::AppHandle) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    drop(st);
     save_settings(&s);
     let _ = app.emit("settings", &s);
 }
@@ -990,7 +983,6 @@ fn set_bar_align(app: tauri::AppHandle, align: String) -> Result<(), String> {
     s.align = align;
     s.bar_x = None;
     s.pos = None;
-    drop(st);
     apply_and_save(&app, s);
     Ok(())
 }
@@ -1025,7 +1017,6 @@ fn fit(
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    drop(st);
     let win = app
         .get_webview_window(WINDOW_LABEL)
         .ok_or("window missing")?;
@@ -1817,8 +1808,7 @@ fn open_url(url: String) -> Result<(), String> {
 fn get_net_interfaces() -> Vec<String> {
     let nets = sysinfo::Networks::new_with_refreshed_list();
     let mut names: Vec<String> = nets
-        .iter()
-        .map(|(n, _)| n.clone())
+        .keys()
         .filter(|n| {
             let ln = n.to_lowercase();
             !(ln.contains("loopback")
@@ -1836,6 +1826,7 @@ fn get_net_interfaces() -> Vec<String> {
                 || ln.contains("filter driver")
                 || ln.contains("bluetooth"))
         })
+        .cloned()
         .collect();
     names.sort();
     names
@@ -1965,11 +1956,13 @@ pub fn run() {
                 // alert window: allow the close as well
             }
             WindowEvent::Moved(pos) => {
-                if window.label() == "procs" {
-                    if let Some(app) = window.app_handle().try_state::<AppState>() {
-                        if let Ok(mut s) = app.settings.lock() {
-                            s.procs_pos = Some([pos.x, pos.y]);
-                        }
+                if let Some(app) = window
+                    .app_handle()
+                    .try_state::<AppState>()
+                    .filter(|_| window.label() == "procs")
+                {
+                    if let Ok(mut s) = app.settings.lock() {
+                        s.procs_pos = Some([pos.x, pos.y]);
                     }
                 }
             }
