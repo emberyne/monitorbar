@@ -11,7 +11,7 @@
 [TrafficMonitor](https://github.com/zhongyang219/TrafficMonitor) 的交互与
 iStat/stats 的视觉风格：玻璃质感、迷你曲线、等宽数字。
 
-![MonitorBar](docs/assets/banner-zh.png)
+![MonitorBar 三种形态：任务栏停靠、底部仪表盘与侧边抽屉](docs/assets/showcase-zh.png)
 
 ## 功能
 
@@ -57,8 +57,6 @@ iStat/stats 的视觉风格：玻璃质感、迷你曲线、等宽数字。
 - 单实例保护：重复启动自动唤起已有窗口
 
 ## 截图
-
-![三种形态](docs/assets/modes-zh.png)
 
 <p align="center">
   <img src="docs/assets/panel-zh.png" width="720" alt="MonitorBar 面板：CPU、内存、GPU、网络、温度、磁盘、进程占用与底部状态条">

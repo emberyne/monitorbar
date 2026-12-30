@@ -12,7 +12,7 @@ Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
 
 [简体中文](README.zh-CN.md) · [Install](#install) · [Screenshots](#screenshots) · [Changelog](CHANGELOG.md) · [Contributing](#contributing)
 
-![MonitorBar](docs/assets/banner-en.png)
+![MonitorBar — taskbar dock, bottom dashboard and side drawer](docs/assets/showcase-en.png)
 
 ## Highlights
 
@@ -44,8 +44,6 @@ Built with **Rust + Tauri v2 + WebView2**. Single executable, no telemetry.
   `%APPDATA%\io.github.emberyne.monitorbar`; single-instance protection.
 
 ## Screenshots
-
-![One monitor, three placements](docs/assets/modes-en.png)
 
 <p align="center">
   <img src="docs/assets/panel-en.png" width="720" alt="MonitorBar dashboard with CPU, memory, GPU, network, temperature, disk, top processes and the bottom strip">
