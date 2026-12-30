@@ -20,7 +20,7 @@ MonitorBar 安装说明
 
 方式二：绿色版（本压缩包）
   直接双击 MonitorBar.exe 即可运行，无需安装。
-  建议把 exe 放到固定目录（如 D:\Tools\MonitorBar\）再建快捷方式。
+  建议把 exe 放到固定目录（如 %USERPROFILE%\Tools\MonitorBar\）再建快捷方式。
   也可以双击 install.cmd 安装到 %LOCALAPPDATA%\Programs\MonitorBar
   （普通权限，创建快捷方式与卸载项）；卸载运行 uninstall.cmd，
   会移除快捷方式、自启项和卸载入口。如安全软件提示删除操作，请允许。

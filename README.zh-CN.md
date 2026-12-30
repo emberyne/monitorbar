@@ -129,18 +129,6 @@ MonitorBar/
   特权窗口层，普通应用无法绘制在其内部；覆盖定位是 TrafficMonitor 在 Win11 的同款方案，
   交互可靠且跟随任务栏
 
-## 准确性校准
-
-改过采样逻辑后跑一遍对照验证（需要 debug 版并开 CDP 端口）：
-
-```bash
-# 1) 启动调试版
-cd src-tauri && cargo build
-WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223 ./target/debug/monitor-bar.exe
-# 2) 运行校准（对比 Windows 官方计数器，CPU 5s 平均误差 <5%、内存 <2% 为 PASS）
-node tools/verify-accuracy.mjs 9223
-```
-
 ## 许可证
 
 本项目采用 **MIT OR Apache-2.0** 双许可，任选其一：

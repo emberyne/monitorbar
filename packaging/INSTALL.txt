@@ -18,7 +18,7 @@ Option 1 (recommended): Installer
 
 Option 2: Portable (this archive)
   Double-click MonitorBar.exe to run; no installation is required.
-  Keep it in a stable folder (e.g. D:\Tools\MonitorBar\) if you enable autostart.
+  Keep it in a stable folder (e.g. %USERPROFILE%\Tools\MonitorBar\) if you enable autostart.
   You can also run install.cmd to install to %LOCALAPPDATA%\Programs\MonitorBar
   (per-user; creates shortcuts and an uninstall entry). Run uninstall.cmd to remove
   shortcuts, the autostart entry and the uninstall entry. Settings and history are

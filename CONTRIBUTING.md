@@ -17,8 +17,11 @@ Run these commands from the repository root (after
 `git clone https://github.com/emberyne/monitorbar.git`):
 
 ```bash
-# type-check the backend
-cd src-tauri && cargo check && cd ..
+# check Rust formatting
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+
+# type-check and lint the backend
+cd src-tauri && cargo check && cargo clippy --all-targets && cd ..
 
 # build an optimized app + NSIS installer
 cd src-tauri && cargo tauri build && cd ..
@@ -46,6 +49,12 @@ node tools/verify-accuracy.mjs 9223
 Other helpers: `tools/modecheck.mjs` (mode-switch timing), `tools/panelcheck.mjs`
 (bottom panel geometry), `tools/dragcheck.mjs` (taskbar pill drag), and
 `tools/gen-icon.ps1` (regenerates the ICO and theme-aware tray PNGs).
+
+Accuracy calibration: `node tools/verify-accuracy.mjs 9223` compares
+MonitorBar's live CPU (5 s average) and memory readings against the Windows
+performance counters and exits non-zero when the difference exceeds the
+script's tolerance. Run it under steady load; CPU is a sliding average, so
+differences during rapid load changes are expected.
 
 ## Code guidelines
 

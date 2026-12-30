@@ -59,12 +59,12 @@ Requirements: **Windows 10/11 x64** and the **WebView2 runtime** (bundled with
 Windows 11; Windows 10 may need
 [the runtime](https://developer.microsoft.com/microsoft-edge/webview2/)).
 
-- **Installer** (recommended): download `MonitorBar-<version>-Setup.exe` from
-  [Releases](https://github.com/emberyne/monitorbar/releases). Installs
+- **Installer** (recommended): download `MonitorBar_<version>_x64-setup.exe`
+  from [Releases](https://github.com/emberyne/monitorbar/releases). Installs
   per-user, creates Start Menu / desktop shortcuts and an uninstall entry;
   upgrades close the old process automatically.
-- **Portable**: run `MonitorBar.exe` directly. Keep it in a stable folder if you
-  enable autostart.
+- **Portable**: run `MonitorBar.exe` (or the `MonitorBar-v<version>-portable.exe`
+  release asset) directly. Keep it in a stable folder if you enable autostart.
 
 The executables are currently unsigned, so Windows SmartScreen may warn on
 first run: choose **More info → Run anyway**.
@@ -98,17 +98,13 @@ powershell -ExecutionPolicy Bypass -File tools/package.ps1
 Useful checks:
 
 ```bash
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cd src-tauri && cargo check
 node --check ui/app.js && node --check ui/procs.js && node --check ui/alert.js
 ```
 
-Accuracy calibration (needs a debug build and CDP):
-
-```bash
-cd src-tauri && cargo build
-WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223 ./target/debug/monitor-bar.exe
-node tools/verify-accuracy.mjs 9223
-```
+Developer checks (formatting, accuracy calibration, CDP helpers) are described
+in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
 
