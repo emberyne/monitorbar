@@ -19,7 +19,7 @@ tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = "0.33"
-wmi = "0.15"
+wmi = "0.18"
 nvml-wrapper = "0.10"
 window-vibrancy = "0.5"
 windows-sys = { version = "0.59", features = [
