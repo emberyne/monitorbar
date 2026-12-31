@@ -14,6 +14,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify updater signing secrets
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing TAURI_SIGNING_PRIVATE_KEY or TAURI_SIGNING_PRIVATE_KEY_PASSWORD repository secret."
+            exit 1
+          fi
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
@@ -26,10 +37,12 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "MonitorBar ${{ github.ref_name }}"
-          releaseBody: "See [CHANGELOG.md](https://github.com/emberyne/monitorbar/blob/main/CHANGELOG.md) for details. Release binaries are unsigned; verify `SHA256SUMS.txt`."
+          releaseBody: "See [CHANGELOG.md](https://github.com/emberyne/monitorbar/blob/main/CHANGELOG.md) for details. Installer builds update automatically; portable builds update manually. SHA-256 checksums are in `SHA256SUMS.txt`."
           releaseDraft: true
           prerelease: false
           args: --bundles nsis
@@ -38,24 +51,70 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
-          cp src-tauri/target/release/MonitorBar.exe "MonitorBar-${{ github.ref_name }}-portable.exe"
-          gh release upload "${{ github.ref_name }}" \
-            "MonitorBar-${{ github.ref_name }}-portable.exe" \
-            --clobber
+          cp src-tauri/target/release/MonitorBar.exe "MonitorBar-$TAG-portable.exe"
+          gh release upload "$TAG" "MonitorBar-$TAG-portable.exe" --clobber
+
+      - name: Generate signed updater manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:TAG
+          $cfg = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $version = $cfg.version
+          if ("v$version" -ne $tag) {
+            throw "Tag $tag does not match src-tauri/tauri.conf.json version $version"
+          }
+          $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS installer not found" }
+          $sigPath = "$($setup.FullName).sig"
+          if (-not (Test-Path $sigPath)) {
+            throw "Updater signature not found at $sigPath (check TAURI_SIGNING_PRIVATE_KEY and createUpdaterArtifacts)"
+          }
+          $signature = (Get-Content $sigPath -Raw).Trim()
+          $notes = "See CHANGELOG.md for details."
+          $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+          $pattern = "(?ms)^## v$([regex]::Escape($version))\b[^\r\n]*\r?\n(.*?)(?=^## |\z)"
+          $m = [regex]::Match($changelog, $pattern)
+          if ($m.Success) {
+            $section = $m.Groups[1].Value.Trim()
+            if ($section) { $notes = $section }
+          }
+          if ($notes.Length -gt 4000) { $notes = $notes.Substring(0, 4000) }
+          $manifest = [ordered]@{
+            version = $version
+            notes = $notes
+            pub_date = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = [ordered]@{
+              "windows-x86_64" = [ordered]@{
+                signature = $signature
+                url = "https://github.com/emberyne/monitorbar/releases/download/$tag/$($setup.Name)"
+              }
+            }
+          }
+          $json = $manifest | ConvertTo-Json -Depth 5
+          [IO.File]::WriteAllText((Join-Path $PWD "latest.json"), $json, [Text.UTF8Encoding]::new($false))
+          gh release upload "$tag" latest.json --clobber
 
       - name: Attach SHA-256 checksums
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:TAG
           $files = @()
           $setup = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
           if ($setup) { $files += $setup }
           $files += Get-Item "src-tauri/target/release/MonitorBar.exe"
           $lines = foreach ($f in $files) {
-            $name = if ($f.Name -eq "MonitorBar.exe") { "MonitorBar-${{ github.ref_name }}-portable.exe" } else { $f.Name }
+            $name = if ($f.Name -eq "MonitorBar.exe") { "MonitorBar-$tag-portable.exe" } else { $f.Name }
             "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $name"
           }
           $lines | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release upload "${{ github.ref_name }}" SHA256SUMS.txt --clobber
+          gh release upload "$tag" SHA256SUMS.txt --clobber

@@ -64,6 +64,10 @@
       <path d="M12 3.5 21.5 20h-19z"/>
       <path d="M12 9.5v5M12 17.2v.3"/>
     </symbol>
+    <symbol id="i-upd" viewBox="0 0 24 24">
+      <path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/>
+      <path d="M4.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/>
+    </symbol>
   </defs>
 </svg>
 
@@ -82,6 +86,11 @@
       </div>
     </div>
     <div class="panel-body">
+      <div id="update-banner" class="update-banner hidden">
+        <svg class="icon ub-icon"><use href="#i-upd"/></svg>
+        <span class="ub-text">发现新版本 <b id="update-banner-ver">v–</b></span>
+        <button class="chip" id="btn-banner-update">查看</button>
+      </div>
       <div id="alert-banner" class="alert-banner hidden"></div>
       <div class="panel-grid">
         <div class="card card-cpu">
@@ -328,17 +337,24 @@
           <div class="src-row"><span class="src-val">展开 / 收起面板</span><span class="seg-val">Ctrl + Alt + B</span></div>
           <div class="src-row mt6"><span class="src-val">打开进程管理</span><span class="seg-val">Ctrl + Alt + P</span></div>
         </div>
-        <div class="set-group">
+        <div class="set-group" id="grp-update">
           <div class="set-label">版本与更新</div>
-          <div class="src-row">
-            <span class="src-val" id="app-ver">v--</span>
-            <span class="upd-actions">
-              <button class="chip hidden" id="btn-download">前往下载</button>
-              <button class="chip" id="btn-update">检查更新</button>
-            </span>
+          <div class="upd-card">
+            <div class="upd-head">
+              <div class="upd-ver"><span id="app-ver">v--</span><span class="upd-edition" id="app-edition"></span></div>
+              <span class="upd-actions">
+                <button class="chip hidden" id="btn-install">下载并安装</button>
+                <button class="chip" id="btn-update">检查更新</button>
+              </span>
+            </div>
+            <div class="upd-msg" id="update-msg">启动时自动检查更新（每 24 小时最多一次）。</div>
+            <div class="upd-progress hidden" id="update-progress"><i id="update-progress-fill"></i></div>
+            <div class="upd-notes hidden" id="update-notes"></div>
           </div>
-          <div class="hint" id="update-msg">配置更新清单地址后可自动比较版本。</div>
-          <input id="inp-update-url" class="sel" placeholder="更新清单 URL（可选，latest.json）" spellcheck="false">
+          <div class="row-between mt6">
+            <div class="upd-auto-label">自动检查更新（每 24 小时最多一次）</div>
+            <label class="sw"><input type="checkbox" id="sw-autoupdate"><i></i></label>
+          </div>
         </div>
         <div class="set-group"><button class="btn-ghost" id="btn-reset">重置位置（恢复底部贴靠）</button></div>
       </div>

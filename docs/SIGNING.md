@@ -1,9 +1,15 @@
 # Code signing
 
-MonitorBar is currently distributed unsigned. Windows SmartScreen may warn on
-first run (`More info → Run anyway`), and some antivirus products are more
-suspicious of new unsigned binaries. Signing is not required to build or use the
-app, but it materially improves trust and adoption.
+MonitorBar is currently distributed without an Authenticode certificate.
+Windows SmartScreen may warn on first run (`More info → Run anyway`), and some
+antivirus products are more suspicious of new unsigned binaries. Signing is not
+required to build or use the app, but it materially improves trust and adoption.
+
+> The in-app updater uses a separate **minisign** key to verify update packages
+> (`plugins.updater.pubkey`). That key is already configured and is unrelated to
+> Authenticode signing; see [UPDATING.md](UPDATING.md) for key storage and
+> release steps. Authenticode signing below is the next trust improvement, not
+> a prerequisite for automatic updates.
 
 This document lists the practical options for an open-source project. Always
 check the current requirements and pricing on the vendor's website; the terms

@@ -540,20 +540,51 @@ body.mode-side .clock-v { font-size: 15px; }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn .icon { width: 15px; height: 15px; }
 .icon-btn.on { background: var(--hover); color: var(--text); }
+.icon-btn.has-update { position: relative; color: var(--text); }
+.icon-btn.has-update::after {
+  content: '';
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--c-cpu);
+  box-shadow: 0 0 0 2px rgb(var(--panel-top-rgb));
+}
 
 .panel-body { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 12px; min-height: 0; }
 #panel.mode-settings .panel-grid,
 #panel.mode-settings .card-proc,
 #panel.mode-settings #alert-banner,
+#panel.mode-settings #update-banner,
 #panel.mode-settings #card-alertlog,
 #panel.mode-trends .panel-grid,
 #panel.mode-trends .card-proc,
 #panel.mode-trends #settings,
 #panel.mode-trends #alert-banner,
+#panel.mode-trends #update-banner,
 #panel.mode-trends #card-alertlog { display: none; }
 #panel.mode-settings #trends { display: none; }
 .panel-body::-webkit-scrollbar { width: 6px; }
 .panel-body::-webkit-scrollbar-thumb { background: var(--track); border-radius: 3px; }
+
+/* available update above the cards */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  background: linear-gradient(90deg, rgba(10, 132, 255, 0.16), rgba(10, 132, 255, 0.05));
+  border: 1px solid rgba(10, 132, 255, 0.28);
+}
+.update-banner .ub-icon { width: 13px; height: 13px; flex: none; color: var(--c-cpu); }
+.update-banner .ub-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.update-banner .ub-text b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.update-banner .chip { padding: 3px 10px; font-size: 10.5px; flex: none; }
 
 /* active alerts above the cards */
 .alert-banner {
@@ -781,8 +812,49 @@ body.mode-side .clock-v { font-size: 15px; }
 .num::-webkit-outer-spin-button,
 .num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .alert-row em { font-style: normal; font-size: 9.5px; color: var(--text-faint); }
-#inp-update-url { margin-top: 6px; }
-.upd-actions { display: inline-flex; gap: 6px; }
+.upd-card {
+  background: var(--card);
+  background-image: var(--card-grad);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.upd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.upd-ver {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.upd-edition { font-size: 9.5px; font-weight: 500; color: var(--text-faint); letter-spacing: 0.02em; }
+.upd-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.upd-msg { font-size: 10.5px; line-height: 1.5; color: var(--text-dim); margin-top: 6px; word-break: break-word; }
+.upd-msg.err { color: var(--c-crit); }
+.upd-progress { height: 3px; border-radius: 2px; background: var(--track); overflow: hidden; margin-top: 7px; }
+.upd-progress i { display: block; height: 100%; width: 0; background: var(--c-cpu); border-radius: 2px; transition: width 0.18s ease; }
+.upd-progress.indeterminate i { width: 35%; animation: upd-slide 1.1s ease-in-out infinite; }
+@keyframes upd-slide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(320%); }
+}
+.upd-notes {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-faint);
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  max-height: 74px;
+  overflow-y: auto;
+  white-space: pre-line;
+}
+.upd-auto-label { font-size: 11px; color: var(--text-dim); }
+.chip:disabled { opacity: 0.55; pointer-events: none; }
 .mt6 { margin-top: 6px; }
 #inp-accent {
   width: 42px;

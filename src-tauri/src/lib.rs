@@ -4,7 +4,6 @@ mod appbar;
 mod history;
 mod hotkey;
 mod monitor;
-mod netcheck;
 mod side;
 mod taskbar;
 mod winutil;
@@ -16,7 +15,7 @@ use std::{
         atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
         Arc, Mutex, OnceLock,
     },
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -27,6 +26,7 @@ use tauri::{
     Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 pub const WINDOW_LABEL: &str = "bar";
 const APP_ID: &str = "io.github.emberyne.monitorbar";
@@ -104,8 +104,10 @@ pub struct Settings {
     pub alerts: AlertSettings,
     /// recent threshold crossings (newest last, capped at 50)
     pub alert_log: Vec<AlertLogEntry>,
-    /// optional JSON manifest URL for update checks (empty = not configured)
-    pub update_url: String,
+    /// check GitHub Releases for updates on startup (at most once per 24 h)
+    pub auto_check_update: bool,
+    /// epoch-ms of the last update check attempt (owned by the backend)
+    pub last_update_check: u64,
     /// legacy opacity value kept for config compatibility
     pub opacity: f64,
     pub glass: bool,
@@ -181,7 +183,8 @@ impl Default for Settings {
             win_alpha: 1.0,
             alerts: AlertSettings::default(),
             alert_log: Vec::new(),
-            update_url: String::new(),
+            auto_check_update: true,
+            last_update_check: 0,
             opacity: 0.95,
             glass: true,
             click_through: false,
@@ -216,6 +219,45 @@ pub struct AlertPayload {
     pub value: String,
     /// small label under the reading (e.g. "当前" / "余量")
     pub note: String,
+}
+
+/// Update check/install state. A found update is kept here between the check
+/// command and the install command so the package URL/signature pair cannot be
+/// swapped by the frontend.
+pub struct UpdateState {
+    pending: Mutex<Option<Update>>,
+    checking: AtomicBool,
+    installing: AtomicBool,
+}
+
+impl Default for UpdateState {
+    fn default() -> Self {
+        Self {
+            pending: Mutex::new(None),
+            checking: AtomicBool::new(false),
+            installing: AtomicBool::new(false),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    version: String,
+    current_version: String,
+    notes: Option<String>,
+    /// portable builds cannot safely replace their own executable
+    portable: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateProgress {
+    /// "downloading" | "installing"
+    phase: &'static str,
+    downloaded: u64,
+    total: Option<u64>,
+    percent: Option<u8>,
 }
 
 pub struct TrayItems {
@@ -875,7 +917,6 @@ fn set_settings(app: tauri::AppHandle, settings: Settings) -> Result<(), String>
             e.limit = 0.0;
         }
     }
-    s.update_url = s.update_url.trim().chars().take(500).collect();
     let mut mode = s.mode();
     if !matches!(mode.as_str(), "taskbar" | "bottom" | "side") {
         mode = "taskbar".to_string();
@@ -918,6 +959,7 @@ fn set_settings(app: tauri::AppHandle, settings: Settings) -> Result<(), String>
     };
     s.procs_pos = current.procs_pos;
     s.bar_x = current.bar_x;
+    s.last_update_check = current.last_update_check;
     if s.align != current.align || s.taskbar_monitor != current.taskbar_monitor {
         s.bar_x = None;
     }
@@ -1258,18 +1300,239 @@ fn app_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
 }
 
-/// Fetch the update manifest through WinHTTP (no CORS constraints).
-#[tauri::command]
-async fn fetch_update_manifest(url: String) -> Result<String, String> {
-    let u = url.trim().to_string();
-    if u.len() > 2048 {
-        return Err("地址过长".into());
+// ---------- updates ----------
+
+const UPDATE_CHECK_INTERVAL_MS: u64 = 24 * 60 * 60 * 1000;
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// An NSIS install keeps `uninstall.exe` next to the app; a portable copy does
+/// not. Used to keep automatic installation away from portable builds.
+fn is_portable() -> bool {
+    static PORTABLE: OnceLock<bool> = OnceLock::new();
+    *PORTABLE.get_or_init(|| {
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("uninstall.exe").is_file()))
+            .map(|installed| !installed)
+            .unwrap_or(false)
+    })
+}
+
+fn update_error_text(e: &tauri_plugin_updater::Error) -> String {
+    use tauri_plugin_updater::Error as E;
+    match e {
+        E::Reqwest(err) if err.is_timeout() => "更新检查超时".into(),
+        E::Reqwest(err) if err.is_connect() => "无法连接更新服务器".into(),
+        E::EmptyEndpoints => "未配置更新地址".into(),
+        E::InsecureTransportProtocol => "更新地址必须使用 HTTPS".into(),
+        E::ReleaseNotFound => "更新服务器返回的内容无效".into(),
+        E::TargetNotFound(_) | E::TargetsNotFound(_) => "当前平台没有可用的更新包".into(),
+        E::Minisign(_) | E::Base64(_) | E::SignatureUtf8(_) | E::SignedVersionMismatch { .. } => {
+            "更新包签名校验失败".into()
+        }
+        _ => e.to_string(),
     }
-    // WinHTTP can block for its full timeout chain (up to ~24 s); never run it
-    // on the IPC/main thread or the whole widget freezes while checking
-    tauri::async_runtime::spawn_blocking(move || netcheck::fetch_text(&u, 64 * 1024))
-        .await
-        .map_err(|e| e.to_string())?
+}
+
+fn record_update_attempt(app: &tauri::AppHandle) {
+    let st = app.state::<AppState>();
+    let snapshot = {
+        let mut s = st.settings.lock().unwrap_or_else(|e| e.into_inner());
+        s.last_update_check = now_ms();
+        s.clone()
+    };
+    save_settings(&snapshot);
+}
+
+/// Check the configured updater endpoint, keep a found update pending and
+/// return its user-facing metadata. Records the attempt time for throttling.
+async fn fetch_update(
+    app: &tauri::AppHandle,
+    updates: &UpdateState,
+) -> Result<Option<UpdateInfo>, String> {
+    if updates.checking.swap(true, Ordering::SeqCst) {
+        return Err("正在检查更新，请稍候".into());
+    }
+    let handle = app.clone();
+    let updater = app
+        .updater_builder()
+        .on_before_exit(move || flush_state(&handle))
+        .build()
+        .map_err(|e| update_error_text(&e));
+    let result = match updater {
+        Ok(updater) => updater.check().await.map_err(|e| update_error_text(&e)),
+        Err(e) => Err(e),
+    };
+    updates.checking.store(false, Ordering::SeqCst);
+    record_update_attempt(app);
+    match result {
+        Ok(Some(update)) => {
+            let info = UpdateInfo {
+                version: update.version.clone(),
+                current_version: update.current_version.clone(),
+                notes: update
+                    .body
+                    .as_ref()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty()),
+                portable: is_portable(),
+            };
+            *updates.pending.lock().unwrap_or_else(|e| e.into_inner()) = Some(update);
+            Ok(Some(info))
+        }
+        Ok(None) => {
+            *updates.pending.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            Ok(None)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Manual update check (Settings → Check for updates).
+#[tauri::command]
+async fn check_update(
+    app: tauri::AppHandle,
+    updates: tauri::State<'_, UpdateState>,
+) -> Result<Option<UpdateInfo>, String> {
+    fetch_update(&app, &updates).await
+}
+
+/// Silent startup/periodic check. Throttled to once per 24 h and skipped when
+/// the user turned automatic checks off. Returns an update when one is found.
+#[tauri::command]
+async fn auto_check_update(
+    app: tauri::AppHandle,
+    updates: tauri::State<'_, UpdateState>,
+) -> Result<Option<UpdateInfo>, String> {
+    let (enabled, last) = {
+        let st = app.state::<AppState>();
+        let s = st.settings.lock().unwrap_or_else(|e| e.into_inner());
+        (s.auto_check_update, s.last_update_check)
+    };
+    if !enabled {
+        return Ok(None);
+    }
+    let now = now_ms();
+    let due = last == 0 || last > now || now.saturating_sub(last) >= UPDATE_CHECK_INTERVAL_MS;
+    if !due {
+        return Ok(None);
+    }
+    fetch_update(&app, &updates).await
+}
+
+#[tauri::command]
+fn is_portable_build() -> bool {
+    is_portable()
+}
+
+/// Download, verify and install the pending update. On Windows the installer
+/// runs in passive mode and restarts MonitorBar after replacing it; the plugin
+/// exits this process before the command returns.
+#[tauri::command]
+async fn install_update(
+    app: tauri::AppHandle,
+    updates: tauri::State<'_, UpdateState>,
+) -> Result<(), String> {
+    if is_portable() {
+        return Err("绿色版请手动下载新版本".into());
+    }
+    if updates.installing.swap(true, Ordering::SeqCst) {
+        return Err("正在安装更新".into());
+    }
+    let pending = updates
+        .pending
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take();
+    let update = match pending {
+        Some(update) => update,
+        None => match fetch_update(&app, &updates).await {
+            Ok(Some(_)) => {
+                let again = updates
+                    .pending
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .take();
+                match again {
+                    Some(update) => update,
+                    None => {
+                        updates.installing.store(false, Ordering::SeqCst);
+                        return Err("当前已是最新版本".into());
+                    }
+                }
+            }
+            Ok(None) => {
+                updates.installing.store(false, Ordering::SeqCst);
+                return Err("当前已是最新版本".into());
+            }
+            Err(e) => {
+                updates.installing.store(false, Ordering::SeqCst);
+                return Err(e);
+            }
+        },
+    };
+
+    let _ = app.emit_to(
+        WINDOW_LABEL,
+        "update-progress",
+        UpdateProgress {
+            phase: "downloading",
+            downloaded: 0,
+            total: None,
+            percent: Some(0),
+        },
+    );
+    let progress_app = app.clone();
+    let install_app = app.clone();
+    let mut downloaded: u64 = 0;
+    let result = update
+        .download_and_install(
+            move |chunk_len, content_len| {
+                downloaded = downloaded.saturating_add(chunk_len as u64);
+                let percent = content_len
+                    .filter(|t| *t > 0)
+                    .map(|t| (downloaded.min(t).saturating_mul(100) / t).min(100) as u8);
+                let _ = progress_app.emit_to(
+                    WINDOW_LABEL,
+                    "update-progress",
+                    UpdateProgress {
+                        phase: "downloading",
+                        downloaded,
+                        total: content_len,
+                        percent,
+                    },
+                );
+            },
+            move || {
+                let _ = install_app.emit_to(
+                    WINDOW_LABEL,
+                    "update-progress",
+                    UpdateProgress {
+                        phase: "installing",
+                        downloaded: 0,
+                        total: None,
+                        percent: Some(100),
+                    },
+                );
+            },
+        )
+        .await;
+    match result {
+        Ok(()) => {
+            flush_state(&app);
+            app.restart();
+        }
+        Err(e) => {
+            updates.installing.store(false, Ordering::SeqCst);
+            Err(update_error_text(&e))
+        }
+    }
 }
 
 #[tauri::command]
@@ -1886,14 +2149,19 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state)
+        .manage(UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             ready,
             get_settings,
             set_settings,
             set_win_alpha,
             app_version,
-            fetch_update_manifest,
+            check_update,
+            auto_check_update,
+            install_update,
+            is_portable_build,
             get_alert,
             show_alert,
             close_alert_window,

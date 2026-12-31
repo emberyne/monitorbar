@@ -39,6 +39,7 @@ single executable, with no telemetry.
 - **Process manager** (`Ctrl+Alt+P`) — per-process CPU, memory, disk and GPU; end a process or its tree; adjust priority; inspect publisher, version, start time and path.
 - **Alerts** — CPU, memory, CPU/GPU temperature and free-disk thresholds with cooldown, alert log, one-hour mute and fullscreen quiet mode.
 - **Appearance and localization** — dark / light / auto themes, five accent presets plus custom accent, window opacity, transparent-taskbar mode; English and Simplified Chinese; theme-aware tray icon.
+- **Automatic updates** — installer builds check GitHub Releases once a day, download the update, verify its signature and install it in place; portable builds check and link to Releases. Automatic checks can be disabled in Settings.
 - **Lightweight and private** — native executable, no telemetry or analytics, configuration and history stored locally.
 
 ## Screenshots
@@ -57,12 +58,15 @@ with Windows 11; [download for Windows 10](https://developer.microsoft.com/micro
 Download `MonitorBar_<version>_x64-setup.exe` from
 [Releases](https://github.com/emberyne/monitorbar/releases). The installer is
 per-user, creates Start Menu and desktop shortcuts, registers an uninstall
-entry, and closes a running older version during upgrades.
+entry, closes a running older version during upgrades, and receives future
+versions through signed in-app updates.
 
 ### Portable
 
 Run `MonitorBar.exe` directly, or use the `MonitorBar-v<version>-portable.exe`
-release asset. Keep it in a stable folder if you enable autostart.
+release asset. Keep it in a stable folder if you enable autostart. Portable
+builds check for updates but do not replace themselves in place; the download
+button opens the Releases page.
 
 > Release builds are currently unsigned, so Windows SmartScreen may warn on
 > first run: choose **More info → Run anyway**. SHA-256 checksums are published
@@ -80,16 +84,20 @@ release asset. Keep it in a stable folder if you enable autostart.
 - **Hotkeys:** `Ctrl+Alt+B` toggles the panel; `Ctrl+Alt+P` opens the process
   manager.
 - **Settings:** language, theme and accent, opacity, visible pill items,
-  refresh interval (1 / 2 / 3 s), alert thresholds, network interface and an
-  optional update manifest URL.
+  refresh interval (1 / 2 / 3 s), alert thresholds, network interface,
+  automatic update checks and manual update checks.
 
 ## Data and privacy
 
-MonitorBar has **no telemetry and no analytics**. It accesses the network only
-when you configure and trigger an update check (the manifest is fetched for
-display; MonitorBar never downloads or executes an update). Optional CPU
-temperature readings may query a local LibreHardwareMonitor server on
-`127.0.0.1:8085`.
+MonitorBar has **no telemetry and no analytics**. To check for updates, it
+requests `latest.json` from GitHub Releases shortly after startup and at most
+once every 24 hours (unless automatic checks are disabled in Settings). The
+request carries no account or device identifier beyond normal HTTP metadata
+such as your IP address. When an update is available, installer builds download
+the NSIS package and run it only after its minisign signature verifies against
+the public key bundled in the app; portable builds only open the Releases page.
+Optional CPU temperature readings may query a local LibreHardwareMonitor server
+on `127.0.0.1:8085`.
 
 Settings, history and logs live in:
 
@@ -113,8 +121,14 @@ Prerequisites: Rust (MSVC toolchain), the WebView2 runtime, and `tauri-cli` 2
 cd src-tauri
 cargo tauri build
 # NSIS installer: src-tauri/target/release/bundle/nsis/MonitorBar_<version>_x64-setup.exe
+# Updater signature: MonitorBar_<version>_x64-setup.exe.sig
 # Portable exe:   src-tauri/target/release/MonitorBar.exe
 ```
+
+Release builds also need the updater signing key:
+`TAURI_SIGNING_PRIVATE_KEY` (key content or file path) and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. See
+[docs/UPDATING.md](docs/UPDATING.md) for key handling and the release flow.
 
 Optional portable zip (exe + install/uninstall scripts + docs):
 
@@ -141,7 +155,8 @@ documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 | Sampling | `monitor.rs` | sysinfo / NVML / WMI / LHM / disk I/O; pushes `Metrics` |
 | History | `history.rs` | one sample per minute, 24 h retention, JSON persistence |
 | Window placement | `taskbar.rs`, `appbar.rs`, `side.rs`, `winutil.rs` | taskbar anchoring, AppBar strip, side drawer |
-| Platform helpers | `hotkey.rs`, `netcheck.rs` | global hotkeys, update-manifest HTTP |
+| Platform helpers | `hotkey.rs` | global hotkeys |
+| Updates | `lib.rs`, `tauri-plugin-updater` | signed GitHub Release checks, download/install (installer builds) |
 | Frontend | `ui/` | pill/panel/trends, process manager, alerts, settings, i18n |
 | Packaging | `packaging/`, `tools/package.ps1` | portable zip; NSIS configured in `tauri.conf.json` |
 
@@ -169,6 +184,8 @@ Measured on a 16-thread laptop at a 1 s refresh interval (release build):
   taskbar, because the Windows 11 taskbar runs in a privileged window band. It
   is the same approach used by TrafficMonitor and avoids z-order flicker.
 - GPU metrics require an NVIDIA GPU; all other metrics are vendor-neutral.
+- In-place automatic updates apply to installer builds only. Portable builds
+  never replace the running executable; they link to the Releases page.
 
 ## Contributing
 

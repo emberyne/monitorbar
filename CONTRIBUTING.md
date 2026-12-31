@@ -62,12 +62,14 @@ differences during rapid load changes are expected.
 - The Rust backend owns window placement, settings persistence and sampling;
   the frontend should not move windows directly.
 - Platform-specific code lives in `taskbar.rs`, `appbar.rs`, `side.rs`,
-  `hotkey.rs`, `netcheck.rs`, `winutil.rs`. Keep cross-platform logic in
-  `monitor.rs`, `history.rs` and the UI.
+  `hotkey.rs`, `winutil.rs`. Keep cross-platform logic in
+  `monitor.rs`, `history.rs` and the UI. Update checks and installation live
+  behind the backend commands in `lib.rs`; see [docs/UPDATING.md](docs/UPDATING.md).
 - Match the existing style: small focused functions, comments only where the
   reason is not obvious, no dead code.
 - Do not add telemetry, analytics, ads or network calls that are not
-  user-initiated. The only optional network access is the update check.
+  user-initiated. The only optional network access is the update check
+  (automatic checks can be disabled in Settings).
 - Settings must remain backward compatible: new fields need serde defaults so
   old `config.json` files keep loading.
 

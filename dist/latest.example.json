@@ -1,5 +1,11 @@
 {
-  "version": "1.7.0",
-  "url": "https://github.com/emberyne/monitorbar/releases",
-  "notes": "首个公开开源版本：新图标与托盘图标、配置目录迁移"
+  "version": "1.8.0",
+  "notes": "See CHANGELOG.md for release notes.",
+  "pub_date": "2026-12-31T00:00:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "<contents of MonitorBar_1.8.0_x64-setup.exe.sig>",
+      "url": "https://github.com/emberyne/monitorbar/releases/download/v1.8.0/MonitorBar_1.8.0_x64-setup.exe"
+    }
+  }
 }

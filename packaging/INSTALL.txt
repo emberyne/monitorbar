@@ -7,7 +7,7 @@ Requirements
      install it from https://developer.microsoft.com/microsoft-edge/webview2/
 
 Option 1 (recommended): Installer
-  Run MonitorBar_<version>_x64-setup.exe (e.g. MonitorBar_1.7.0_x64-setup.exe)
+  Run MonitorBar_<version>_x64-setup.exe (e.g. MonitorBar_1.8.0_x64-setup.exe)
   and follow the wizard:
   - Per-user install; no administrator rights required
   - Creates Start Menu and desktop shortcuts
@@ -32,11 +32,16 @@ Quick start
   - Ctrl+Alt+B toggles the panel; Ctrl+Alt+P opens the Process Manager.
   - Display modes: Settings → Display mode (Taskbar dock / Bottom strip / Side drawer).
 
-Optional update check
-  Host a latest.json at any public HTTP(S) URL, for example:
-    { "version": "1.7.0", "url": "https://github.com/<owner>/MonitorBar/releases", "notes": "Release notes" }
-  Then enter that URL in Settings → Version & updates. MonitorBar only compares
-  versions and shows the link; it never downloads or executes an update.
+Updates
+  Installer builds check GitHub Releases for updates shortly after startup and
+  at most once every 24 hours (Settings → Version & updates has a toggle and a
+  manual "Check for updates" button). When a new version is available,
+  MonitorBar downloads the signed package, verifies its signature, runs the
+  installer in passive mode and restarts automatically. The automatic check
+  can be turned off in Settings.
+  Portable builds check for updates too, but never replace themselves in place:
+  the button opens the GitHub Releases page so you can download the new file.
+  Releases: https://github.com/emberyne/monitorbar/releases
 
 Settings, history and logs
   %APPDATA%\io.github.emberyne.monitorbar\

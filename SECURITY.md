@@ -25,13 +25,19 @@ a fix or mitigation plan when the report is valid.
 
 - MonitorBar is a local desktop application. It has **no telemetry and no
   analytics**.
-- The only network access is an update check against a manifest URL configured
-  by the user. The manifest is fetched for display; MonitorBar never
-  auto-downloads or executes an update.
+- Network access is limited to checking for updates: shortly after startup and
+  at most once every 24 hours (unless automatic checks are disabled in
+  Settings), MonitorBar requests `latest.json` from GitHub Releases. The
+  request carries no account or device identifier beyond normal HTTP metadata
+  (such as the IP address). Installer builds may download a newer NSIS package
+  and run it only after its minisign signature verifies against the public key
+  bundled in the app; portable builds only open the Releases page.
 - An optional temperature source queries a local LibreHardwareMonitor web
   server at `127.0.0.1:8085`.
 - The process manager can terminate processes by design. Critical system
   process names are blocked; actions still require the current user's
   privileges.
-- Release binaries are currently **unsigned**. Verify the SHA-256 checksum
-  published with each release. Windows SmartScreen may warn on first run.
+- Release binaries are currently **unsigned** for Authenticode. Verify the
+  SHA-256 checksum published with each release. Windows SmartScreen may warn on
+  first run. Update packages are authenticated separately with the updater's
+  minisign signature before installation.

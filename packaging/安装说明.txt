@@ -10,7 +10,7 @@ MonitorBar 安装说明
 
 方式一（推荐）：安装程序
   运行 MonitorBar_<版本>_x64-setup.exe（文件名如
-  MonitorBar_1.7.0_x64-setup.exe），按向导完成安装：
+  MonitorBar_1.8.0_x64-setup.exe），按向导完成安装：
   - 按用户安装，无需管理员权限
   - 自动创建开始菜单 / 桌面快捷方式
   - 在「应用和功能」中提供卸载入口
@@ -40,6 +40,7 @@ MonitorBar 安装说明
   · 窗口不透明度：60%–100% 实时调节，桌面内容可透出
   · 自定义强调色：取色器选择主色，自动派生 CPU / 内存 / GPU 与图表配色
   · 告警历史与静音：最近告警记录、静音 1 小时、全屏时静音
+  · 自动更新：安装版每天检查 GitHub Releases，校验签名后下载安装；绿色版跳转下载页
   · 全局快捷键：Ctrl+Alt+B 展开/收起面板，Ctrl+Alt+P 打开进程管理
   · 进程管理：结束进程树 / 调整优先级 / 每进程磁盘与 GPU / 启动时间与发布者
   · 磁盘读写：面板磁盘卡显示系统读写速率；进程管理按「磁盘」排序
@@ -53,11 +54,12 @@ MonitorBar 安装说明
     并开启 Web 服务器（8085 端口）后自动切换为精确封装温度，
     设置页内有下载入口
 
-检查更新（可选）
-  把 latest.json 放到任意可公开访问的 HTTP(S) 地址，内容示例：
-    { "version": "1.7.0", "url": "下载页地址", "notes": "更新说明" }
-  然后在设置页「版本与更新」里填入该地址，即可自动比较版本。
-  本项目的 GitHub Releases 可直接作为下载页：
-  https://github.com/emberyne/monitorbar/releases
+自动更新
+  安装版会在启动后检查 GitHub Releases 上的新版本，最多每 24 小时一次
+  （设置 → 版本与更新 中可关闭自动检查，也可手动点「检查更新」）。
+  发现新版本后，MonitorBar 会下载带签名的安装包、校验签名、以被动模式安装并自动重启。
+  绿色版同样会检查更新，但不会原地替换自身：按钮会打开 GitHub Releases 页面，
+  由你手动下载新文件。
+  发布页：https://github.com/emberyne/monitorbar/releases
 
 配置文件与日志：%APPDATA%\io.github.emberyne.monitorbar\

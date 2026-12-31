@@ -34,7 +34,14 @@ const S = {
   alertBannerMuted: false,
   bootAt: Date.now(),
   appVersion: '',
+  portable: null,
   updateInfo: null,
+  updateChecking: false,
+  updateInstalling: false,
+  updatePhase: '',
+  updatePercent: null,
+  updateError: '',
+  updateChecked: false,
 };
 const C = {};
 const tr = (k, vars) => (window.I18N ? I18N.t(k, vars) : k);
@@ -1263,11 +1270,12 @@ function syncSettingsUI() {
     const n = el(id);
     if (n && document.activeElement !== n) n.value = String(Math.round(al[k]));
   });
-  const uu = el('inp-update-url');
-  if (uu && document.activeElement !== uu) uu.value = s.updateUrl || '';
   updateMuteUi();
+  setSw('sw-autoupdate', s.autoCheckUpdate !== false);
   if (S.appVersion) setText('app-ver', 'v' + S.appVersion);
-  else invoke('app_version').then(v => { S.appVersion = v; setText('app-ver', 'v' + v); }).catch(() => {});
+  else invoke('app_version').then(v => { S.appVersion = v; setText('app-ver', 'v' + v); renderUpdateUi(); }).catch(() => {});
+  if (S.portable == null) invoke('is_portable_build').then(v => { S.portable = !!v; renderUpdateUi(); }).catch(() => {});
+  renderUpdateUi();
   invoke('get_autostart').then(v => setSw('sw-auto', v)).catch(() => {});
   const tsrc = S.last && S.last.temps ? (S.last.temps.source || '') : '';
   setText('temp-src', tr(tsrc || '不可用（无热区传感器）'));
@@ -1287,51 +1295,158 @@ function commit() {
   invoke('set_settings', { settings: S.settings }).catch(e => console.error('set_settings', e));
 }
 
-/* ---------- update check ---------- */
+/* ---------- updates ---------- */
 
-function cmpVer(a, b) {
-  const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
-  const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d;
-  }
-  return 0;
+const RELEASES_URL = 'https://github.com/emberyne/monitorbar/releases/latest';
+
+function updateErrText(e) {
+  const raw = String((e && e.message) || e || '').trim();
+  return raw ? tr(raw) : tr('未知错误');
 }
 
-async function checkUpdate() {
+function refitAfterUpdateUi() {
+  if (S.panel) fit();
+}
+
+function renderUpdateUi() {
+  const info = S.updateInfo;
+  const portable = !!(info && info.portable);
+  const downloading = S.updatePhase === 'downloading';
+  const installing = S.updatePhase === 'installing';
+  const busy = S.updateChecking || S.updateInstalling || downloading || installing;
+
+  const setBtn = el('btn-settings');
+  if (setBtn) setBtn.classList.toggle('has-update', !!info);
+  const banner = el('update-banner');
+  if (banner) banner.classList.toggle('hidden', !info);
+  if (info) setText('update-banner-ver', 'v' + info.version);
+  if (S.portable != null) setText('app-edition', tr(S.portable ? '绿色版' : '安装版'));
+
+  const btnCheck = el('btn-update');
+  if (btnCheck) {
+    btnCheck.disabled = busy;
+    btnCheck.textContent = tr(S.updateChecking ? '检查中…' : '检查更新');
+  }
+  const btnInstall = el('btn-install');
+  if (btnInstall) {
+    btnInstall.classList.toggle('hidden', !info && !downloading && !installing);
+    btnInstall.disabled = downloading || installing;
+    btnInstall.classList.toggle('on', !busy && !!info && !portable);
+    if (installing) btnInstall.textContent = tr('正在安装…');
+    else if (downloading) {
+      btnInstall.textContent = S.updatePercent == null
+        ? tr('下载中…')
+        : tr('下载中 {p}%', { p: Math.round(S.updatePercent) });
+    } else btnInstall.textContent = tr(portable ? '前往下载' : '下载并安装');
+  }
+
+  let msgText;
+  let msgErr = false;
+  if (installing) {
+    msgText = tr('正在安装更新，MonitorBar 会自动重启…');
+  } else if (downloading) {
+    msgText = S.updatePercent == null
+      ? tr('正在下载更新…')
+      : tr('正在下载更新 {p}%…', { p: Math.round(S.updatePercent) });
+  } else if (S.updateError) {
+    msgText = tr(S.updateError.kind === 'install' ? '更新失败：{e}' : '检查失败：{e}', { e: tr(S.updateError.message) });
+    msgErr = true;
+  } else if (S.updateChecking) {
+    msgText = tr('正在检查…');
+  } else if (info) {
+    msgText = portable
+      ? tr('发现新版本 v{v}（绿色版请手动下载替换）', { v: info.version })
+      : tr('发现新版本 v{v}', { v: info.version });
+  } else if (S.updateChecked && S.appVersion) {
+    msgText = tr('已是最新版本（v{v}）', { v: S.appVersion });
+  } else if (S.settings && S.settings.autoCheckUpdate === false) {
+    msgText = tr('自动检查已关闭，可手动检查更新。');
+  } else {
+    msgText = tr('启动时自动检查更新（每 24 小时最多一次）。');
+  }
   const msg = el('update-msg');
-  const dl = el('btn-download');
-  if (dl) dl.classList.add('hidden');
-  const url = ((S.settings && S.settings.updateUrl) || '').trim();
-  if (!url) {
-    if (msg) msg.textContent = tr('未配置更新清单。把 latest.json 放到可公开访问的地址后填入上方。');
-    return;
+  if (msg) {
+    msg.textContent = msgText;
+    msg.classList.toggle('err', msgErr);
   }
-  if (!/^https?:\/\//i.test(url)) {
-    if (msg) msg.textContent = tr('更新清单地址必须是 http(s) 链接。');
-    return;
+
+  const notes = el('update-notes');
+  if (notes) {
+    const showNotes = !!info && !!info.notes && !S.updateError && !S.updateChecking && !downloading && !installing;
+    notes.classList.toggle('hidden', !showNotes);
+    if (showNotes) notes.textContent = info.notes;
   }
-  if (msg) msg.textContent = tr('正在检查…');
+
+  const prog = el('update-progress');
+  if (prog) {
+    prog.classList.toggle('hidden', !downloading && !installing);
+    prog.classList.toggle('indeterminate', (downloading && S.updatePercent == null) || installing);
+    const fill = el('update-progress-fill');
+    if (fill) fill.style.width = (S.updatePercent == null ? 0 : Math.max(0, Math.min(100, S.updatePercent))) + '%';
+  }
+  const sw = el('sw-autoupdate');
+  if (sw && S.settings) sw.checked = S.settings.autoCheckUpdate !== false;
+}
+
+async function checkUpdate(manual) {
+  if (S.updateChecking || S.updateInstalling || S.updatePhase) return;
+  if (manual) {
+    S.updateError = null;
+    S.updateChecking = true;
+    renderUpdateUi();
+    refitAfterUpdateUi();
+  } else {
+    S.updateChecking = true;
+  }
   try {
-    const raw = await invoke('fetch_update_manifest', { url });
-    const j = JSON.parse(raw);
-    const latest = String(j.version || '').trim();
-    if (!latest) throw new Error(tr('清单缺少 version 字段'));
-    const cur = S.appVersion || '0.0.0';
-    if (cmpVer(latest, cur) > 0) {
-      S.updateInfo = { version: latest, url: String(j.url || url) };
-      if (msg) {
-        msg.textContent = tr('发现新版本 v{v}', { v: latest }) +
-          (j.notes ? (isEn() ? ': ' : '：') + String(j.notes).slice(0, 80) : '');
-      }
-      if (dl) dl.classList.remove('hidden');
-    } else {
+    const info = await invoke(manual ? 'check_update' : 'auto_check_update');
+    S.updateChecking = false;
+    if (info) {
+      S.updateInfo = info;
+      S.updateError = null;
+      S.updateChecked = false;
+    } else if (manual) {
       S.updateInfo = null;
-      if (msg) msg.textContent = tr('已是最新版本（v{v}）', { v: cur });
+      S.updateChecked = true;
     }
+    renderUpdateUi();
+    refitAfterUpdateUi();
   } catch (e) {
-    if (msg) msg.textContent = tr('检查失败：{e}', { e: String((e && e.message) || e) });
+    S.updateChecking = false;
+    if (manual) {
+      S.updateError = { kind: 'check', message: updateErrText(e) };
+      S.updateChecked = false;
+    }
+    renderUpdateUi();
+    refitAfterUpdateUi();
+  }
+}
+
+async function installUpdate() {
+  const info = S.updateInfo;
+  if (!info || S.updateInstalling || S.updatePhase) return;
+  if (info.portable || S.portable) {
+    invoke('open_external', { url: RELEASES_URL }).catch(() => {});
+    return;
+  }
+  S.updateInstalling = true;
+  S.updatePhase = 'downloading';
+  S.updatePercent = null;
+  S.updateError = null;
+  renderUpdateUi();
+  refitAfterUpdateUi();
+  try {
+    await invoke('install_update');
+    S.updatePhase = 'installing';
+    S.updatePercent = 100;
+    renderUpdateUi();
+  } catch (e) {
+    S.updateInstalling = false;
+    S.updatePhase = '';
+    S.updatePercent = null;
+    S.updateError = { kind: 'install', message: updateErrText(e) };
+    renderUpdateUi();
+    refitAfterUpdateUi();
   }
 }
 
@@ -1422,6 +1537,12 @@ function wireEvents() {
 
   el('btn-close').addEventListener('click', () => togglePanel(false));
   el('btn-settings').addEventListener('click', openSettings);
+  el('update-banner').addEventListener('click', () => {
+    openSettings().then(() => {
+      const grp = el('grp-update');
+      if (grp && grp.scrollIntoView) grp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }).catch(() => {});
+  });
   el('btn-trends').addEventListener('click', () => {
     if (S.trendOpen) closeTrends();
     else openTrends();
@@ -1482,12 +1603,12 @@ function wireEvents() {
     }
     const updBtn = e.target.closest('#btn-update');
     if (updBtn) {
-      checkUpdate();
+      checkUpdate(true);
       return;
     }
-    const dlBtn = e.target.closest('#btn-download');
-    if (dlBtn) {
-      if (S.updateInfo && S.updateInfo.url) invoke('open_external', { url: S.updateInfo.url }).catch(() => {});
+    const installBtn = e.target.closest('#btn-install');
+    if (installBtn) {
+      installUpdate();
       return;
     }
     const muteBtn = e.target.closest('#btn-mute');
@@ -1618,16 +1739,11 @@ if (t.id === 'sw-ct') { S.settings.clickThrough = t.checked; commit(); }
       else S.settings.customAccent = null;
       commit();
     }
-    else if (t.id === 'inp-update-url') {
-      const v = t.value.trim();
-      if (v !== S.settings.updateUrl) {
-        S.settings.updateUrl = v;
-        S.updateInfo = null;
-        const dl = el('btn-download');
-        if (dl) dl.classList.add('hidden');
-        setText('update-msg', tr('配置更新清单地址后可自动比较版本。'));
-        commit();
-      }
+    else if (t.id === 'sw-autoupdate') {
+      S.settings.autoCheckUpdate = t.checked;
+      commit();
+      renderUpdateUi();
+      if (t.checked) setTimeout(() => { checkUpdate(false); }, 300);
     }
   });
   window.addEventListener('keydown', e => {
@@ -1704,6 +1820,7 @@ if (t.id === 'sw-ct') { S.settings.clickThrough = t.checked; commit(); }
       if (S.settingsOpen) syncSettingsUI();
       renderAlertHistory();
       updateMuteUi();
+      renderUpdateUi();
       if (S.trendOpen) renderTrends();
       renderProcs();
       const rows = el('disk-rows');
@@ -1715,6 +1832,19 @@ if (t.id === 'sw-ct') { S.settings.clickThrough = t.checked; commit(); }
       }
     });
     // clicking the alert bubble opens the detail panel
+    await T.event.listen('update-progress', e => {
+      const p = e.payload || {};
+      const was = S.updatePhase;
+      if (p.phase === 'installing') {
+        S.updatePhase = 'installing';
+        S.updatePercent = 100;
+      } else if (p.phase === 'downloading') {
+        S.updatePhase = 'downloading';
+        S.updatePercent = typeof p.percent === 'number' ? p.percent : null;
+      } else return;
+      renderUpdateUi();
+      if (was !== S.updatePhase) refitAfterUpdateUi();
+    });
     await T.event.listen('open-panel', () => {
       S.settingsOpen = false;
       resetTrendView();
@@ -1736,6 +1866,11 @@ if (t.id === 'sw-ct') { S.settings.clickThrough = t.checked; commit(); }
     invoke('app_version').then(v => {
       S.appVersion = v;
       setText('app-ver', 'v' + v);
+      renderUpdateUi();
+    }).catch(() => {});
+    invoke('is_portable_build').then(v => {
+      S.portable = !!v;
+      renderUpdateUi();
     }).catch(() => {});
     // size/position while still hidden, so a persisted drag position never
     // flashes at the wrong spot before the first fit
@@ -1744,6 +1879,10 @@ if (t.id === 'sw-ct') { S.settings.clickThrough = t.checked; commit(); }
     document.body.classList.add('ready');
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
     setInterval(() => { if (S.panel && !S.settingsOpen) refreshProcs(); }, 3000);
+    // automatic update check: shortly after startup, then periodically (the
+    // backend throttles actual requests to at most once per 24 h)
+    setTimeout(() => { checkUpdate(false); }, 6000);
+    setInterval(() => { checkUpdate(false); }, 6 * 60 * 60 * 1000);
     invoke('get_host').then(h => {
       setText('p-host', h.hostname || tr('此电脑'));
       setText('p-os', h.os || '');

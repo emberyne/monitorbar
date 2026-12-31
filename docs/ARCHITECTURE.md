@@ -12,7 +12,8 @@ the pill, panel, process manager and alert bubble.
 | Sampling | `monitor.rs` | sysinfo / NVML / WMI / LHM / disk I/O; pushes `Metrics` events |
 | History | `history.rs` | one sample per minute, 24 h retention, JSON persistence |
 | Window placement | `taskbar.rs`, `appbar.rs`, `side.rs`, `winutil.rs` | taskbar anchoring, AppBar strip, side drawer, work area/fullscreen |
-| Platform helpers | `hotkey.rs`, `netcheck.rs` | global hotkeys, update-manifest HTTP |
+| Platform helpers | `hotkey.rs` | global hotkeys |
+| Updates | `lib.rs`, `tauri-plugin-updater` | signed GitHub Release checks, download/install (installer builds); see [UPDATING.md](UPDATING.md) |
 | Frontend | `ui/` | pill/panel/trends, process manager, alert bubble, settings |
 | i18n | `ui/i18n.js` | Chinese-source → English dictionary; static DOM walk + `t()` |
 | Packaging | `packaging/`, `tools/package.ps1` | green zip scripts; NSIS is configured in `tauri.conf.json` |
@@ -33,6 +34,14 @@ the pill, panel, process manager and alert bubble.
    folder as a backup.
 4. Windows that need live metrics (process manager) call commands on demand;
    they do not share the sampling thread.
+5. Updates: the frontend asks `auto_check_update` shortly after startup and
+   every six hours; the backend throttles actual GitHub `latest.json` requests
+   to 24 hours, keeps a found `Update` in `UpdateState`, emits
+   `update-progress` events during download, and installs only that pending
+   update via `install_update`. Installer builds run the NSIS installer in
+   passive mode and restart; portable builds (no `uninstall.exe` beside the
+   binary) only link to Releases. Signing and release steps are in
+   [UPDATING.md](UPDATING.md).
 
 ## Extension points
 
