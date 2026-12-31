@@ -2269,7 +2269,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "window-vibrancy 0.5.3",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
  "wmi",
 ]
 
